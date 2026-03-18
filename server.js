@@ -80,8 +80,17 @@ app.post('/api/login', async (req, res) => {
 });
 
 // PROTECTED ROUTE: Get user profile
-app.get('/api/profile', authenticateToken, (req, res) => {
-  res.json({ user: req.user });
+app.get("/api/profile", authenticateToken, (req, res) => {
+  const user = users.find(u => u.id === req.user.id);
+
+  if(!user){
+    return res.status(404).json({error:"User not found"});
+  }
+
+  res.json({
+    username: user.username,
+    role: user.role
+  });
 });
 
 // ROLE-BASED PROTECTED ROUTE: Admin-only
@@ -124,8 +133,8 @@ function authorizeRole(role) {
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`✅ Backend running on http://localhost:${PORT}`);
-  console.log(`🔑 Try logging in with:`);
-  console.log(`   - Admin: username=admin, password=admin123`);
-  console.log(`   - User:  username=alice, password=user123`);
+  console.log(`Backend running on http://localhost:${PORT}`);
+  console.log(`Try logging in with:`);
+  console.log(`- Admin: username=admin, password=admin123`);
+  console.log(`- User:  username=alice, password=user123`);
 });
