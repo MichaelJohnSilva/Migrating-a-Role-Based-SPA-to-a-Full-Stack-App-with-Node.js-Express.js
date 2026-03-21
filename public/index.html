@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Full-Stack App (Michael John W. Silva)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <style>
+    /* Shared CSS Rules */
+    .page { display: none; }
+    .page.active { display: block; }
+    body.not-authenticated .role-logged-in { display: none; }
+    body.authenticated .role-logged-out { display: none; }
+    .role-admin { display: none; }
+    body.is-admin .role-admin { display: block; }
+  </style>
+</head>
+<body class="not-authenticated">
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">Full-Stack App (Michael John W.Silva)</a>
+    <div class="dropdown ms-auto role-logged-in">
+      <button class="btn btn-secondary dropdown-toggle" id="navDropdown" data-bs-toggle="dropdown">
+        <span id="userMenuBtn"></span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="#/profile">Profile</a></li>
+        <li class="role-admin"><a class="dropdown-item" href="#/employees">Employees</a></li>
+        <li class="role-admin"><a class="dropdown-item" href="#/accounts">Accounts</a></li>
+        <li class="role-admin"><a class="dropdown-item" href="#/departments">Departments</a></li>
+        <li><a class="dropdown-item" href="#/requests">My Requests</a></li>
+        <li><a class="dropdown-item text-danger" href="#" onclick="logout()">Logout</a></li>
+      </ul>
+    </div>
+
+    <!-- Shown only when logged out -->
+    <div class="ms-auto role-logged-out">
+      <a href="#/login" class="btn btn-outline-light btn-sm me-2">Login</a>
+      <a href="#/register" class="btn btn-outline-light btn-sm">Register</a>
+    </div>
+  </div>
+</nav>
+  <!-- Dashboard Page -->
+  <div id="dashboard-page" class="page active container mt-5">
+    <h1>Welcome to Full-Stack App (Michael Silva)</h1>
+    <p>This prototype simulates:</p>
+    <ul>
+      <li>Email registration + fake verification</li>
+      <li>Login with JWT-like token simulation</li>
+      <li>Role-based UI (Admin/User)</li>
+      <li>CRUD for Employees, Departments, Requests</li>
+    </ul>
+    <p><strong>Note:</strong> All data is stored in localStorage. Refreshing clears everything.</p>
+  <button class="btn btn-primary" onclick="navigateTo('register')">Get Started →</button>
+  </div>
+
+  <!-- Other Pages -->
+  <div id="login-page" class="page container mt-5">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <input type="text" id="loginEmail" placeholder="Username" required class="form-control mb-2">      
+      <input type="password" id="loginPassword" placeholder="Password" required class="form-control mb-2">
+      <button type="submit" class="btn btn-primary">Login</button>
+    </form>
+  </div>
+
+  <!-- Register Page -->
+<div id="register-page" class="page container mt-5">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="card-title">Register Account</h2>
+      <form id="registerForm">
+        <div class="mb-3">
+          <label for="firstName" class="form-label">First Name</label>
+          <input type="text" id="firstName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="lastName" class="form-label">Last Name</label>
+          <input type="text" id="lastName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label">Email/Username</label>
+          <input type="text" id="email" placeholder="Email or Username" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" class="form-control" required>
+        </div>
+        <div class="d-flex justify-content-between">
+          <button type="submit" class="btn btn-success">Sign Up</button>
+          <button type="button" class="btn btn-secondary" onclick="navigateTo('dashboard')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Verify Email Page -->
+<div id="verify-page" class="page container mt-5">
+  <div class="card">
+    <div class="card-body">
+      <div class="alert alert-success">
+        A verification link has been sent to <span id="verifyEmail"></span>.
+      </div>
+      <p>For demo purposes, click below to simulate verification:</p>
+      <div class="d-flex">
+        <button class="btn btn-success me-2" onclick="simulateVerification()">Simulate Email Verification</button>
+        <button class="btn btn-secondary" onclick="navigateTo('login')">Go to Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Verified Page -->
+<div id="verified-page" class="page container mt-5">
+  <div class="card">
+    <div class="card-body">
+      <div class="alert alert-success">
+        Email verified! You may now log in.
+      </div>
+      <h2 class="card-title">Login</h2>
+      <form id="verifiedLoginForm">
+        <div class="mb-3">
+          <label for="verifiedLoginEmail" class="form-label">Email</label>
+          <input type="email" id="verifiedLoginEmail" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="verifiedLoginPassword" class="form-label">Password</label>
+          <input type="password" id="verifiedLoginPassword" class="form-control" required>
+        </div>
+        <div class="d-flex justify-content-between">
+          <button type="submit" class="btn btn-primary">Login</button>
+          <button type="button" class="btn btn-secondary" onclick="navigateTo('dashboard')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+  <!-- Profile Page -->
+  <div id="profile-page" class="page container mt-5">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="card-title">My Profile</h2>
+
+      <!-- VIEW MODE -->
+      <div id="profileView">
+        <p id="profileName" class="mb-1"></p>
+        <p id="profileEmail" class="mb-1"></p>
+        <p id="profileRole" class="mb-3"></p>
+        <button class="btn btn-primary" onclick="enableProfileEdit()">Edit Profile</button>
+      </div>
+
+     <!-- EDIT MODE -->
+      <form id="profileEditForm" style="display:none;">
+        <div class="mb-2">
+          <label>Username / Email</label>
+          <input type="text" id="editUsername" class="form-control" required>
+        </div>
+        <div class="mb-2">
+          <label>Role</label>
+          <input type="text" id="editRole" class="form-control" disabled> <!-- read-only -->
+        </div>
+        <div class="mb-2">
+          <label>Password</label>
+          <input type="password" id="editPassword" class="form-control" placeholder="Leave blank to keep current password">
+        </div>
+        <div class="mt-3">
+           <button id="editProfileBtn" class="btn btn-primary">Edit Profile</button>
+           <button id="cancelProfileBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+  <!-- Admin Pages -->
+  <!-- Employees Page -->
+<div id="employees-page" class="page container mt-5">
+  <h2>Employees (Admin)</h2>
+
+  <!-- Add Employee button -->
+  <div class="d-flex justify-content-end mb-3">
+    <button class="btn btn-success btn-sm" onclick="showEmployeeForm()">+ Add Employee</button>
+  </div>
+
+  <!-- Employee Table -->
+  <table class="table table-bordered">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Position</th>
+        <th>Dept</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="employeeTableBody">
+      <tr>
+        <td colspan="5" class="text-center">No employees</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Add/Edit Employee Form -->
+  <div id="employeeForm" class="card mt-4" style="display:none;">
+    <div class="card-body">
+      <h5 class="card-title">Add/Edit Employee</h5>
+      <form id="employeeFormFields">
+        <div class="mb-3">
+          <label for="empId" class="form-label">Employee ID</label>
+          <input type="text" id="empId" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="empEmail" class="form-label">User Email</label>
+          <input type="email" id="empEmail" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="empPosition" class="form-label">Position</label>
+          <input type="text" id="empPosition" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="empDept" class="form-label">Department</label>
+          <select id="empDept" class="form-select" required>
+            <option value="">-- Select Department --</option>
+            <option value="HR">HR</option>
+            <option value="IT">IT</option>
+            <option value="Finance">Finance</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="empHireDate" class="form-label">Hire Date</label>
+          <input type="text" id="empHireDate" class="form-control" placeholder="dd/mm/yyyy" required>
+        </div>
+        <div class="d-flex justify-content-between">
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" class="btn btn-secondary" onclick="hideEmployeeForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+  <!-- Accounts Page -->
+<div id="accounts-page" class="page container mt-5">
+  <h2>Accounts (Admin)</h2>
+
+  <!-- Add Account button -->
+  <div class="d-flex justify-content-end mb-3">
+  <button id="btnAddAccount" class="btn btn-success btn-sm" onclick="showAccountForm()">+ Add Account</button>
+  </div>
+
+  <!-- Accounts Table -->
+  <table class="table table-bordered">
+    <thead class="table-dark">
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Verified</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="accountTableBody">
+      <tr>
+        <td colspan="5" class="text-center">No accounts</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Add/Edit Account Form -->
+  <div id="accountForm" class="card mt-4" style="display:none;">
+    <div class="card-body">
+      <h5 class="card-title" id="accountFormTitle">Add/Edit Account</h5>
+      <form id="accountFormFields">
+        <div class="mb-3">
+          <label for="accFirstName" class="form-label">First Name</label>
+          <input type="text" id="accFirstName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="accLastName" class="form-label">Last Name</label>
+          <input type="text" id="accLastName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="accEmail" class="form-label">Email</label>
+          <input type="text" id="accEmail" placeholder="Email or Username" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="accPassword" class="form-label">Password</label>
+          <input type="password" id="accPassword" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="accRole" class="form-label">Role</label>
+          <select id="accRole" class="form-select">
+            <option value="User" selected>User</option>
+            <option value="Admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-check mb-3">
+          <input type="checkbox" id="accVerified" class="form-check-input">
+          <label for="accVerified" class="form-check-label">Verified</label>
+        </div>
+        <div class="d-flex">
+          <button type="submit" class="btn btn-primary me-2">Save</button>
+          <button type="button" class="btn btn-secondary" onclick="hideAccountForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+  <div id="departments-page" class="page container mt-5">
+  <h2>Departments (Admin)</h2>
+
+  <div class="d-flex justify-content-end mb-3">
+    <button id="addDepartmentBtn" class="btn btn-success">+ Add Department</button>
+  </div>
+
+  <table id="departmentsTable" class="table table-bordered">
+    <thead class="table-dark">
+      <tr>
+        <th>Name</th>
+        <th>Description</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="deptTableBody">
+      <tr>
+        <td colspan="3" class="text-center">No departments</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div id="deptForm" class="card mt-4" style="display:none;">
+    <div class="card-body">
+      <h5 class="card-title">Add/Edit Department</h5>
+      <form id="deptFormFields">
+        <div class="mb-3">
+          <label for="deptName" class="form-label">Department Name</label>
+          <input type="text" id="deptName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="deptDesc" class="form-label">Description</label>
+          <input type="text" id="deptDesc" class="form-control" required>
+        </div>
+        <div class="d-flex">
+          <button type="submit" class="btn btn-primary me-2">Save</button>
+          <button type="button" class="btn btn-secondary" id="cancelDept">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+  <!-- Requests Page -->
+<div id="requests-page" class="page container mt-5">
+  <h2>My Requests</h2>
+
+  <!-- Add Request button -->
+  <div class="d-flex justify-content-end mb-3">
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#newRequestModal">+ New Request</button>
+  </div>
+
+  <!-- Requests Table -->
+ <table class="table table-bordered">
+  <thead class="table-dark">
+    <tr>
+      <th>Employee</th>
+      <th>Type</th>
+      <th>Items</th>
+      <th>Date</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody id="requestTableBody">
+    <tr>
+      <td colspan="6" class="text-center">No requests</td>
+    </tr>
+  </tbody>
+</table>
+
+
+</div>
+
+<!-- New Request Modal -->
+<div class="modal fade" id="newRequestModal" tabindex="-1" aria-labelledby="newRequestModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="newRequestModalLabel">New Request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="requestForm">
+          <!-- Request Type -->
+          <div class="mb-3">
+            <label class="form-label">Request Type</label>
+            <select id="reqType" class="form-select" required>
+              <option value="">-- Select Type --</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Leave">Leave</option>
+              <option value="Resources">Resources</option>
+            </select>
+          </div>
+
+          <!-- Items Container -->
+          <div id="itemsContainer">
+            <!-- Dynamically added items will go here -->
+          </div>
+
+          <!-- Add Item Button -->
+          <button type="button" class="btn btn-sm btn-secondary mb-3" onclick="addItemRow()">+ Add Item</button>
+
+          <!-- Form Buttons -->
+          <div class="d-flex">
+            <button type="submit" class="btn btn-primary me-2">Submit Request</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- Scripts -->
+   
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+
+const API_URL = "http://localhost:3000/api";
+const ADMIN_ROUTES = ["employees", "accounts", "departments"];
+
+let currentUser = null;
+
+// ========================
+// ROUTING
+// ========================
+function navigateTo(path){
+  window.location.hash = "#/" + path;
+}
+
+function handleRouting(){
+
+  let route = location.hash.replace("#/","") || "dashboard";
+
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+
+  // NOT LOGGED IN
+  if(!currentUser){
+    const protectedRoutes = ["profile","employees","accounts","departments","requests"];
+    if(protectedRoutes.includes(route)){
+      alert("Please login first");
+      return navigateTo("login");
+    }
+  }
+
+  // NOT ADMIN
+  if(currentUser && currentUser.role !== "admin"){
+    if(ADMIN_ROUTES.includes(route)){
+      alert("Admin only");
+      return navigateTo("profile");
+    }
+  }
+
+  let page = document.getElementById(route + "-page");
+  if(page) page.classList.add("active");
+
+  if(route==="profile") renderProfile();
+  if(route === "accounts") renderAccounts();
+  if(route==="employees") renderEmployees();
+  if(route==="departments") renderDepartments();
+  if(route === "requests") renderRequestsTable();
+
+  
+}
+
+window.addEventListener("hashchange", handleRouting);
+
+// ========================
+// LOGIN
+// ========================
+loginForm.addEventListener("submit", async e=>{
+  e.preventDefault();
+
+    const res = await fetch(API_URL + "/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: loginEmail.value,
+        password: loginPassword.value
+      })
+    });
+
+  const data = await res.json();
+
+  if(res.ok){
+
+    sessionStorage.setItem("authToken", data.token);
+
+    currentUser = {
+      username: data.user.username,
+      email: data.user.username,
+      role: data.user.role
+    };
+
+    document.body.classList.add("authenticated");
+    document.body.classList.remove("not-authenticated");
+
+    if(currentUser.role==="admin"){
+      document.body.classList.add("is-admin");
+    }
+
+    userMenuBtn.innerText = currentUser.username;
+
+    navigateTo("profile");
+
+  } else {
+    alert(data.error);
+  }
+});
+
+// ========================
+// AUTHHEADER
+// ========================
+
+function getAuthHeader() {
+  const token = sessionStorage.getItem("authToken");
+  return token ? { Authorization: "Bearer " + token } : {};
+}
+
+// ========================
+// REGISTER
+// ========================
+  registerForm.addEventListener("submit", async e=>{
+    e.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch(API_URL + "/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: email,
+        password: password
+      })
+    });
+
+    const data = await res.json();
+
+    if(res.ok){
+      alert("Registered!");
+      navigateTo("login");
+    } else {
+      alert(data.error);
+    }
+  });
+
+// ========================
+// PROFILE 
+// ========================
+  async function renderProfile() {
+
+    try {
+      const res = await fetch(API_URL + "/profile", {
+        headers: getAuthHeader()
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        profileName.innerText = "Username: " + data.username;
+        profileEmail.innerText = "Email: " + data.username;
+        profileRole.innerText = "Role: " + data.role;
+      } else {
+        alert(data.error);
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Error loading profile");
+    }
+  }
+
+// ========================
+// LOGOUT
+// ========================
+   function logout(){
+  sessionStorage.clear();
+  currentUser = null;
+  document.body.className = "not-authenticated";
+  navigateTo("login");
+}
+
+// ========================
+// ACCOUNTS MANAGEMENT
+// ========================
+
+// Cached DOM elements
+const accountFormFields = document.getElementById("accountFormFields");
+const accFirstName = document.getElementById("accFirstName");
+const accLastName = document.getElementById("accLastName");
+const accEmail = document.getElementById("accEmail");
+const accPassword = document.getElementById("accPassword");
+const accRole = document.getElementById("accRole");
+const accVerified = document.getElementById("accVerified");
+const accountForm = document.getElementById("accountForm");
+const accountFormTitle = document.getElementById("accountFormTitle");
+const btnAddAccount = document.getElementById("btnAddAccount");
+const accountTableBody = document.getElementById("accountTableBody");
+
+let editingAccountId = null;
+
+// Show the form
+function showAccountForm() {
+  accountForm.style.display = "block";
+  btnAddAccount.style.display = "none";
+  accountFormTitle.textContent = editingAccountId ? "Edit Account" : "Add Account";
+  accountFormFields.reset();
+  if (!editingAccountId) accVerified.checked = false;
+}
+
+// Hide the form
+function hideAccountForm() {
+  accountForm.style.display = "none";
+  btnAddAccount.style.display = "inline-block";
+  accountFormFields.reset();
+  editingAccountId = null;
+}
+
+// ========================
+// FETCH + RENDER ACCOUNTS
+// ========================
+async function renderAccounts() {
+
+  const token = sessionStorage.getItem("authToken");
+
+  if (!token) {
+    alert("You need to log in again.");
+    return navigateTo("login");
+  }
+
+  try {
+    const res = await fetch(API_URL + "/accounts", {
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    const data = await res.json();
+
+    if (!Array.isArray(data)) {
+      alert("Unexpected response format for accounts.");
+      console.error("Expected array but got:", data);
+      return;
+    }
+
+    accountTableBody.innerHTML = "";
+
+    data.forEach(acc => {
+      accountTableBody.innerHTML += `
+        <tr>
+          <td>${acc.firstName} ${acc.lastName}</td>
+          <td>${acc.email}</td>
+          <td>${acc.role}</td>
+          <td>${acc.verified ? "✔️" : "❌"}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="editAccount(${acc.id})">Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteAccount(${acc.id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("Error loading accounts");
+  }
+}
+
+// ========================
+// ADD / EDIT ACCOUNT
+// ========================
+accountFormFields.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  // Validation
+  if (!accFirstName.value.trim() || !accLastName.value.trim() || !accEmail.value.trim()) {
+    alert("First name, last name, and email are required.");
+    return;
+  }
+
+  if (!editingAccountId && !accPassword.value) {
+    alert("Password is required for new accounts.");
+    return;
+  }
+
+  const payload = {
+    firstName: accFirstName.value.trim(),
+    lastName: accLastName.value.trim(),
+    email: accEmail.value.trim(),
+    password: accPassword.value,
+    role: accRole.value.toLowerCase(),
+    verified: accVerified.checked
+  };
+
+  const url = editingAccountId
+    ? `${API_URL}/accounts/${editingAccountId}`
+    : `${API_URL}/accounts`;
+
+  const method = editingAccountId ? "PUT" : "POST";
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeader() // ✅ UPDATED
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert(editingAccountId ? "Account updated!" : "Account added!");
+      renderAccounts();
+      hideAccountForm();
+    } else {
+      alert(data.error || "Failed to save account");
+    }
+
+  } catch (err) {
+    alert("Error saving account: " + err.message);
+  }
+});
+
+// ========================
+// EDIT ACCOUNT
+// ========================
+async function editAccount(id) {
+
+  try {
+    const res = await fetch(`${API_URL}/accounts/${id}`, {
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      alert(data.error || "Account not found");
+      return;
+    }
+
+    const acc = await res.json();
+
+    editingAccountId = id;
+    showAccountForm();
+
+    accFirstName.value = acc.firstName || "";
+    accLastName.value = acc.lastName || "";
+    accEmail.value = acc.email || "";
+    accPassword.value = "";
+    accRole.value = acc.role.toLowerCase() === "admin" ? "Admin" : "User";
+    accVerified.checked = acc.verified || false;
+
+  } catch (err) {
+    alert("Error loading account: " + err.message);
+  }
+}
+
+// ========================
+// DELETE ACCOUNT
+// ========================
+async function deleteAccount(id) {
+
+  if (!confirm("Delete this account?")) return;
+
+  try {
+    const res = await fetch(`${API_URL}/accounts/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    if (res.ok) {
+      alert("Account deleted!");
+      renderAccounts();
+    } else {
+      const data = await res.json();
+      alert(data.error || "Failed to delete account");
+    }
+
+  } catch (err) {
+    alert("Error deleting account: " + err.message);
+  }
+}
+
+// ========================
+// INIT
+// ========================
+btnAddAccount.addEventListener("click", () => {
+  editingAccountId = null;
+  showAccountForm();
+});
+
+
+// ========================
+// EMPLOYEES 
+// ========================
+
+// Render employees from backend
+async function renderEmployees() {
+
+  try {
+    const res = await fetch(API_URL + "/employees", {
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to fetch employees");
+    }
+
+    const employees = await res.json();
+    const tbody = document.getElementById("employeeTableBody");
+
+    if (employees.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center">No employees</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = "";
+
+    employees.forEach(emp => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${emp.id}</td>
+          <td>${emp.email}</td>
+          <td>${emp.position}</td>
+          <td>${emp.department}</td>
+          <td>${emp.hireDate}</td>
+        </tr>
+      `;
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("Error loading employees");
+  }
+}
+
+// ========================
+// ADD EMPLOYEE
+// ========================
+employeeFormFields.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  try {
+    const res = await fetch(API_URL + "/employees", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeader() // ✅ UPDATED
+      },
+      body: JSON.stringify({
+        id: empId.value,
+        email: empEmail.value,
+        position: empPosition.value,
+        department: empDept.value,
+        hireDate: empHireDate.value
+      })
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert("Employee added!");
+
+      renderEmployees(); // refresh list
+      hideEmployeeForm();
+      employeeFormFields.reset();
+
+    } else {
+      alert(data.error);
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Error adding employee");
+  }
+});
+
+// ========================
+// SHOW / HIDE FORM
+// ========================
+function showEmployeeForm() {
+  document.getElementById("employeeForm").style.display = "block";
+  document.getElementById("empId").value = "";
+  document.getElementById("empEmail").value = "";
+  document.getElementById("empPosition").value = "";
+  document.getElementById("empDept").value = "";
+  document.getElementById("empHireDate").value = "";
+}
+
+function hideEmployeeForm() {
+  document.getElementById("employeeForm").style.display = "none";
+}
+
+  // ========================
+// DEPARTMENTS
+// ========================
+
+let editingDeptId = null;
+
+// DOM Elements
+const departmentForm = document.getElementById("deptFormFields");
+const deptName = document.getElementById("deptName");
+const deptDescription = document.getElementById("deptDesc");
+const deptFormDiv = document.getElementById("deptForm");
+const addDeptBtn = document.getElementById("addDepartmentBtn");
+const cancelDeptBtn = document.getElementById("cancelDept");
+const deptTableBody = document.getElementById("deptTableBody");
+
+// ========================
+// SHOW / HIDE FORM
+// ========================
+addDeptBtn.addEventListener("click", () => {
+  deptFormDiv.style.display = "block";
+  addDeptBtn.style.display = "none";
+  departmentForm.reset();
+  editingDeptId = null;
+});
+
+cancelDeptBtn.addEventListener("click", () => {
+  hideDepartmentForm();
+  departmentForm.reset();
+  editingDeptId = null;
+});
+
+function showDepartmentForm() {
+  deptFormDiv.style.display = "block";
+  addDeptBtn.style.display = "none";
+}
+
+function hideDepartmentForm() {
+  deptFormDiv.style.display = "none";
+  addDeptBtn.style.display = "inline-block";
+}
+
+// ========================
+// ADD / EDIT DEPARTMENT
+// ========================
+departmentForm.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const name = deptName.value.trim();
+  const description = deptDescription.value.trim();
+
+  if (!name || !description) {
+    alert("Please fill in all fields");
+    return;
+  }
+
+  const url = editingDeptId
+    ? `${API_URL}/departments/${editingDeptId}`
+    : `${API_URL}/departments`;
+
+  const method = editingDeptId ? "PUT" : "POST";
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeader() // ✅ UPDATED
+      },
+      body: JSON.stringify({ name, description })
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert(editingDeptId ? "Department updated!" : "Department added!");
+      renderDepartments();
+      hideDepartmentForm();
+      departmentForm.reset();
+      editingDeptId = null;
+    } else {
+      alert(data.error || "Error saving department");
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Error saving department");
+  }
+});
+
+// ========================
+// RENDER DEPARTMENTS
+// ========================
+async function renderDepartments() {
+
+  try {
+    const res = await fetch(API_URL + "/departments", {
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    const data = await res.json();
+
+    if (!Array.isArray(data)) {
+      console.error("Expected array, but received:", data);
+      alert("Unexpected response format for departments.");
+      return;
+    }
+
+    deptTableBody.innerHTML = "";
+
+    if (data.length === 0) {
+      deptTableBody.innerHTML = `<tr><td colspan="3" class="text-center">No departments</td></tr>`;
+      return;
+    }
+
+    data.forEach(dept => {
+      deptTableBody.innerHTML += `
+        <tr>
+          <td>${dept.name}</td>
+          <td>${dept.description}</td>
+          <td>
+            <button class="btn btn-sm btn-primary me-2" onclick="editDepartment(${dept.id})">Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteDepartment(${dept.id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("Error loading departments");
+  }
+}
+
+// ========================
+// EDIT DEPARTMENT
+// ========================
+async function editDepartment(id) {
+
+  editingDeptId = id;
+  showDepartmentForm();
+
+  try {
+    const res = await fetch(`${API_URL}/departments`, {
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    const data = await res.json();
+    const dept = data.find(d => d.id === id);
+
+    if (!dept) throw new Error("Department not found");
+
+    deptName.value = dept.name;
+    deptDescription.value = dept.description;
+
+  } catch (err) {
+    console.error(err);
+    alert("Error loading department");
+  }
+}
+
+// ========================
+// DELETE DEPARTMENT
+// ========================
+async function deleteDepartment(id) {
+
+  if (!confirm("Are you sure you want to delete this department?")) return;
+
+  try {
+    const res = await fetch(`${API_URL}/departments/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeader() // ✅ UPDATED
+    });
+
+    if (res.ok) {
+      alert("Department deleted!");
+      renderDepartments();
+    } else {
+      const data = await res.json();
+      alert(data.error || "Error deleting department");
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Error deleting department");
+  }
+}
+
+// ========================
+// REQUESTS 
+// ========================
+
+function addItemRow() {
+  const itemsContainer = document.getElementById('itemsContainer');
+
+  const itemRow = document.createElement('div');
+  itemRow.classList.add('mb-3', 'item-row');
+
+  itemRow.innerHTML = `
+    <div class="d-flex">
+      <input type="text" class="form-control item-name me-2" placeholder="Item Name" required>
+      <input type="number" class="form-control item-quantity" placeholder="Quantity" required>
+      <button type="button" class="btn btn-danger" onclick="removeItemRow(this)">Remove</button>
+    </div>
+  `;
+
+  itemsContainer.appendChild(itemRow);
+}
+
+function removeItemRow(button) {
+  const itemRow = button.closest('.item-row');
+  itemRow.remove();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const requestForm = document.getElementById('requestForm');
+
+  requestForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const type = document.getElementById('reqType').value;
+    const items = [];
+
+    document.querySelectorAll('.item-row').forEach(itemRow => {
+      const itemName = itemRow.querySelector('.item-name').value;
+      const itemQuantity = itemRow.querySelector('.item-quantity').value;
+
+      if (itemName && itemQuantity) {
+        items.push({ name: itemName, quantity: itemQuantity });
+      }
+    });
+
+    if (!type || items.length === 0) {
+      alert('Please fill in all fields');
+      return;
+    }
+
+    const token = sessionStorage.getItem('authToken');
+
+    try {
+      const response = await fetch(API_URL + '/requests', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ type, items })
+      });
+
+      // ✅ HANDLE EXPIRED TOKEN
+      if (response.status === 401 || response.status === 403) {
+        alert("Session expired. Please login again.");
+        logout();
+        return;
+      }
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert('Request submitted successfully!');
+        const modal = bootstrap.Modal.getInstance(document.getElementById('newRequestModal'));
+        modal.hide();
+        requestForm.reset();
+        renderRequestsTable();
+      } else {
+        alert(data.error || 'Error submitting request');
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Network error");
+    }
+  });
+});
+
+// ========================
+// UPDATE REQUEST (ADMIN)
+// ========================
+async function updateRequest(id, status) {
+  const token = sessionStorage.getItem("authToken");
+
+  try {
+    const res = await fetch(`${API_URL}/requests/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ status })
+    });
+
+    // ✅ HANDLE TOKEN ERROR
+    if (res.status === 401 || res.status === 403) {
+      alert("Session expired. Please login again.");
+      logout();
+      return;
+    }
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert("Request " + status);
+      renderRequestsTable();
+    } else {
+      alert(data.error);
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Error updating request");
+  }
+}
+
+// ========================
+// RENDER REQUESTS TABLE
+// ========================
+async function renderRequestsTable() {
+  const token = sessionStorage.getItem("authToken");
+
+  if (!currentUser) return;
+
+  const endpoint = currentUser.role === "admin"
+    ? "/requests"
+    : "/my-requests";
+
+  try {
+    const res = await fetch(API_URL + endpoint, {
+      headers: { Authorization: "Bearer " + token }
+    });
+
+    // ✅ HANDLE TOKEN ERROR
+    if (res.status === 401 || res.status === 403) {
+      alert("Session expired. Please login again.");
+      logout();
+      return;
+    }
+
+    const data = await res.json();
+    const tbody = document.getElementById("requestTableBody");
+
+    tbody.innerHTML = "";
+
+    if (!res.ok) {
+      alert(data.error);
+      return;
+    }
+
+    if (data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center">No requests</td></tr>`;
+      return;
+    }
+
+    data.forEach(r => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${r.username}</td>
+          <td>${r.type}</td>
+          <td>${r.items.map(i => `${i.name} (${i.quantity})`).join(", ")}</td>
+          <td>${new Date(r.createdAt).toLocaleString()}</td>
+          <td>${r.status}</td>
+          <td>
+            ${
+              currentUser.role === "admin"
+              ? `
+                <button class="btn btn-sm btn-success" onclick="updateRequest(${r.id}, 'approved')">Approve</button>
+                <button class="btn btn-sm btn-danger" onclick="updateRequest(${r.id}, 'rejected')">Reject</button>
+              `
+              : "-"
+            }
+          </td>
+        </tr>
+      `;
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("Error loading requests");
+  }
+}
+
+// ========================
+// AUTO LOGIN
+// ========================
+  window.addEventListener("load", async () => {
+
+  const token = sessionStorage.getItem("authToken");
+
+  if (token) {
+    const res = await fetch(API_URL+"/profile", {
+      headers:{ Authorization:"Bearer "+token }
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+
+      currentUser = {
+        username: data.username,
+        role: data.role
+      };
+
+      document.body.classList.add("authenticated");
+
+      if(currentUser.role === "admin"){
+        document.body.classList.add("is-admin");
+      }
+
+      userMenuBtn.innerText = data.username;
+    }
+  }
+
+  handleRouting();
+});
+
+// ========================
+// PROFILE FUNCTIONS
+// ========================
+
+function enableProfileEdit() {
+  document.getElementById('profileView').style.display = 'none';
+  document.getElementById('profileEditForm').style.display = 'block';
+}
+
+function cancelProfileEdit() {
+  document.getElementById('profileEditForm').style.display = 'none';
+  document.getElementById('profileView').style.display = 'block';
+}
+
+async function loadProfile() {
+  const token = sessionStorage.getItem('authToken');
+  if (!token) {
+    alert('You must log in first.');
+    navigateTo('login');
+    return;
+  }
+
+  try {
+    const res = await fetch(API_URL + '/profile', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.error);
+      return;
+    }
+
+    // Fill view mode
+    document.getElementById('profileName').innerText = `Username / Email: ${data.username}`;
+    document.getElementById('profileRole').innerText = `Role: ${data.role}`;
+
+    // Fill edit mode
+    document.getElementById('editUsername').value = data.username;
+    document.getElementById('editRole').value = data.role;
+    document.getElementById('editPassword').value = '';
+  } catch (err) {
+    console.error(err);
+    alert('Failed to load profile');
+  }
+}
+
+// Submit profile edit
+document.getElementById('profileEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const username = document.getElementById('editUsername').value;
+  const password = document.getElementById('editPassword').value;
+
+  const payload = { username };
+  if (password) payload.password = password;
+
+  const token = sessionStorage.getItem('authToken');
+
+  try {
+    const res = await fetch(API_URL + '/profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert('Profile updated successfully!');
+      cancelProfileEdit();
+      loadProfile();
+    } else {
+      alert(data.error || 'Error updating profile');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error updating profile');
+  }
+});
+
+// Load profile when profile page is active
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#/profile') loadProfile();
+});
+
+</script>
+</body>
+</html>
